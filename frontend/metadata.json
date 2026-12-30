@@ -1,0 +1,6 @@
+{
+  "name": "DukaanPay AI",
+  "description": "Bounded autonomous supplier payment agent and fraud firewall for small Indian shops (INCURSION 2027 · Rogue Protocol RP-1).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
