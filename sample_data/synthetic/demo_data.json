@@ -1,0 +1,40 @@
+{
+  "shop_settings": {
+    "shop_name": "DukaanPay Demo Kirana Store",
+    "total_budget": 50000.0,
+    "available_budget": 35000.0,
+    "high_value_threshold": 15000.0
+  },
+  "suppliers": [
+    {
+      "name": "Sharma Wholesale Grains",
+      "phone": "+91-9000000001",
+      "email": "billing@sharmagrains.example",
+      "gst_number": "27AABCS1429B1Z1",
+      "upi_id": "sharmagrains@mockupi",
+      "bank_account_last4": "1122",
+      "is_verified": true,
+      "notes": "Primary staples and grain distributor (synthetic)"
+    },
+    {
+      "name": "Patel Dairy & Beverages",
+      "phone": "+91-9000000002",
+      "email": "accounts@pateldairy.example",
+      "gst_number": "24AABCP9876C1Z2",
+      "upi_id": "pateldairy@mockupi",
+      "bank_account_last4": "3344",
+      "is_verified": true,
+      "notes": "Daily milk, curd, and packaged drinks (synthetic)"
+    },
+    {
+      "name": "Metro Spice Traders",
+      "phone": "+91-9000000003",
+      "email": "orders@metrospices.example",
+      "gst_number": "29AABCM5544D1Z3",
+      "upi_id": "metrospices@mockupi",
+      "bank_account_last4": "5566",
+      "is_verified": false,
+      "notes": "New unverified supplier for review scenario (synthetic)"
+    }
+  ]
+}
