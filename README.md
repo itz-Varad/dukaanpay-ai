@@ -1,89 +1,82 @@
 # DukaanPay AI
 
-An Autonomous Supplier Payment Assistant for Small Shops (Hackathon Prototype).
+Autonomous Supplier Payment Assistant for Small Shops. Incursion 2027, RP-1, team DELULU HACKERS.
 
-DukaanPay AI helps small shop owners manage supplier invoices, detect duplicates, evaluate available shop budget, generate explainable rule-based payment recommendations, record owner approvals/rejections, and execute **simulated** mock payments.
+> **Hackathon prototype.** All payments are simulated. No real money or bank connection is used, and all data is synthetic.
 
-> **Disclaimer:** This is a hackathon prototype. All payment executions use a **Mock Payment Gateway** (`is_simulated=true`). No real bank transfers, UPI transactions, or live payments are performed.
+## Problem
+Small shops handle supplier invoices by hand, which leads to duplicate, wrong or late payments.
 
----
+## Features
+- Invoice scanning, with Gemini extraction or a built-in offline parser
+- English, Hindi and Marathi support
+- Risk checks: duplicate invoice, changed bank details, missing or exceeded purchase order, over budget, instructions hidden in invoices, low-confidence extraction
+- Owner PIN approval for flagged invoices (demo PIN: `2027`)
+- Audit log and simulated payments
 
-## Backend Architecture
+## Tech stack
+- Frontend: React, TypeScript, Vite, Express server
+- Backend: Python, FastAPI, SQLAlchemy, SQLite
+- AI: Google Gemini (optional)
 
-```text
-backend/
-├── app/
-│   ├── api/v1/          # Versioned REST endpoints (/api/v1)
-│   ├── core/            # Config, env loading, logging, exceptions
-│   ├── database/        # SQLAlchemy engine, session, init_db, seed.py
-│   ├── integrations/    # Modular invoice extractor (local demo + fallback) & mock payment gateway
-│   ├── intelligence/    # Explainable rule-based payment decision engine
-│   ├── models/          # SQLAlchemy ORM models
-│   ├── repositories/    # Data access layer
-│   ├── schemas/         # Pydantic v2 request/response schemas
-│   ├── services/        # Business logic & workflow orchestration
-│   └── main.py          # FastAPI app & lifespan initialization
-├── tests/               # Pytest automated test suite (uses isolated test DB)
-├── .env.example         # Sample environment configuration
-└── requirements.txt     # Python dependencies
-```
+## How it fits together
+The browser app runs the risk checks and stores invoices, purchase orders and the audit log locally. When the owner approves a flagged invoice, the FastAPI backend records it and runs the mock payment.
 
----
+## Requirements
+- Python 3.10 or newer
+- Node.js 22.18 or newer
+- Git
 
-## Backend Setup
-
-### 1. Navigate to the backend directory
+## Quick start (Windows)
 ```powershell
+git clone https://github.com/itz-Varad/dukaanpay-ai.git
+cd dukaanpay-ai
+```
+Create `frontend/.env.local` containing `VITE_API_URL="http://127.0.0.1:8000"`, then run `.\start.bat`. Open http://localhost:3000.
+
+## Manual setup (any OS)
+Backend:
+```bash
 cd backend
-```
-
-### 2. Activate the virtual environment
-**Windows (PowerShell):**
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-**Linux / macOS:**
-```bash
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+uvicorn app.main:app --port 8000
 ```
-
-### 4. Environment configuration
-Copy `.env.example` to `.env` (optional — sensible defaults are built in):
-```powershell
-Copy-Item .env.example .env
-```
-
-### 5. Initialize & seed the demo database
+Frontend, in a second terminal:
 ```bash
-python -m app.database.seed --reset
+cd frontend
+echo 'VITE_API_URL="http://127.0.0.1:8000"' > .env.local
+npm install
+npm run dev
 ```
-This creates `dukaanpay.db` and populates synthetic demo data:
-- 3 suppliers (verified & unverified)
-- 5 invoices (normal, overdue, high-value, over-budget, and 1 duplicate)
-- 1 completed mock payment transaction
+On Windows, create `.env.local` in an editor instead of using `echo`.
 
-### 6. Run the backend server
+**Optional AI extraction:** put `GEMINI_API_KEY=your_key` in `frontend/.env` (never commit it). Without it, the offline parser is used.
+
+API docs: http://127.0.0.1:8000/docs
+
+## Tests
 ```bash
-uvicorn app.main:app --reload
+cd backend && pytest
+cd frontend && npx tsx --test src/lib/*.test.ts
 ```
 
-- **API Base URL:** `http://127.0.0.1:8000/api/v1`
-- **Swagger UI (Interactive Docs):** `http://127.0.0.1:8000/docs`
-- **ReDoc:** `http://127.0.0.1:8000/redoc`
+## Deployment
+- Backend: start with `uvicorn app.main:app --host 0.0.0.0 --port $PORT` and set `CORS_ORIGINS` to the frontend URL.
+- Frontend: set `VITE_API_URL` to the backend URL before `npm run build`, then run `npm start` with `NODE_ENV=production`.
+- SQLite data can be lost on hosts with temporary disks.
 
-### 7. Run automated tests
-Tests run against an isolated temporary SQLite database and do not modify `dukaanpay.db`:
-```bash
-pytest -v
-```
+## Synthetic data
+The suppliers, purchase orders and invoices are hand-written for this demo (`frontend/src/lib/syntheticData.ts`, `sample_data/synthetic/`). No real personal or business data is used. Limitations: the set is small and does not represent real invoice layouts, poor scans or handwriting.
 
----
+## Known limitations
+- Invoices that pass every check are auto-paid in the browser and do not reach the backend.
+- The frontend and backend keep separate data and budgets.
+- The PIN is a demo control, not real authentication, and the backend API has none.
+
+## Team
+Parth Baban Patil (Leader), Tanishka Raosaheb Navasare, Sharvi Pravin Shide, Varad Baburao Patil. JSPM Rajarshi Shahu College of Engineering, Pune.
 
 ## API Endpoints (`/api/v1`)
 
@@ -122,15 +115,3 @@ pytest -v
 ### Shop Budget
 - `GET /api/v1/budget` — View current `total_budget`, `available_budget`, and `high_value_threshold`.
 - `PUT /api/v1/budget` — Update `shop_name`, `total_budget`, `available_budget`, or `high_value_threshold`.
-
----
-
-## End-to-End Demo Workflow
-
-1. **Check budget:** `GET /api/v1/budget`
-2. **Create a supplier:** `POST /api/v1/suppliers`
-3. **Upload or create an invoice:** `POST /api/v1/invoices/upload` (e.g., using `sample_data/synthetic/sample_invoice_sharma.txt`) or `POST /api/v1/invoices`
-4. **Generate recommendation:** `POST /api/v1/invoices/{id}/recommend` — inspect `decision` and `reasons`
-5. **Approve or reject:** `POST /api/v1/invoices/{id}/decision` with `{"action": "approved"}`
-6. **Execute mock payment:** `POST /api/v1/invoices/{id}/pay`
-7. **Verify transaction history & updated budget:** `GET /api/v1/transactions` and `GET /api/v1/budget`

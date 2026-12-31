@@ -1,3 +1,4 @@
+import { backendEnabled, payViaBackend } from './lib/backend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckSquare,
@@ -492,11 +493,23 @@ export default function App() {
   };
 
   // Owner approval flow (after PIN modal confirms)
-  const handleConfirmPinApproval = () => {
-    if (!pendingApproval) return;
+  const paying = useRef(false);
+  const handleConfirmPinApproval = async () => {
+    if (!pendingApproval || paying.current) return;
     const { invoice, reason, bankVerifiedByPhone } = pendingApproval;
     const now = new Date().toISOString();
-    const upiRef = makeUpiRef();
+    let upiRef = makeUpiRef();
+    if (backendEnabled) {
+      paying.current = true;
+      try {
+        upiRef = await payViaBackend(invoice, reason);
+      } catch (e) {
+        notify('error', 'Payment not completed', e instanceof Error ? e.message : 'Backend unreachable');
+        return;
+      } finally {
+        paying.current = false;
+      }
+    }
     const hasBankChange = invoice.evaluation.flags.some((f) => f.code === 'BANK_CHANGED');
 
     setStore((prev) => {
